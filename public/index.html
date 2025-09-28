@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OIDC Client Tester</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin-bottom: 10px;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .input-section {
+            margin-bottom: 30px;
+        }
+
+        .input-section label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-group small {
+            display: block;
+            margin-top: 5px;
+            color: #666;
+            font-size: 12px;
+        }
+
+        .info-section {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .info-section h4 {
+            margin-bottom: 15px;
+            color: #495057;
+        }
+
+        .info-section ul {
+            margin-left: 20px;
+        }
+
+        .info-section li {
+            margin-bottom: 8px;
+            color: #666;
+        }
+
+        .info-section code {
+            background: #e9ecef;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            color: #d63384;
+        }
+
+        .button-group {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .results {
+            display: none;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            border-radius: 6px;
+            padding: 15px;
+            margin: 20px 0;
+        }
+
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            border-radius: 6px;
+            padding: 15px;
+            margin: 20px 0;
+        }
+
+        .section {
+            margin: 30px 0;
+            padding: 20px;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            background: #f8f9fa;
+        }
+
+        .section h3 {
+            margin-bottom: 15px;
+            color: #495057;
+            border-bottom: 2px solid #dee2e6;
+            padding-bottom: 10px;
+        }
+
+        .json-display {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 20px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .timestamp-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .timestamp-card {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 4px solid #667eea;
+        }
+
+        .validation-status {
+            display: flex;
+            gap: 15px;
+            margin: 15px 0;
+        }
+
+        .status-item {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-valid {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-invalid {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .claims-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .spinner {
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .sample-tokens {
+            margin-top: 20px;
+            padding: 15px;
+            background: #e9ecef;
+            border-radius: 6px;
+        }
+
+        .sample-tokens h4 {
+            margin-bottom: 10px;
+            color: #495057;
+        }
+
+        .sample-token {
+            display: block;
+            margin: 5px 0;
+            padding: 5px 10px;
+            background: #6c757d;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .sample-token:hover {
+            background: #5a6268;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>� OIDC Client Tester</h1>
+            <p>配置OIDC提供商，进行实际的登录认证并获取tokens</p>
+        </div>
+        
+        <div class="content">
+            <div class="input-section">
+                <h3>🛠️ 配置OIDC提供商</h3>
+                <form id="oidcConfigForm">
+                    <div class="form-group">
+                        <label for="issuerUrl">Issuer URL *:</label>
+                        <input type="url" id="issuerUrl" name="issuerUrl" class="form-input" 
+                               placeholder="https://your-oidc-provider.com" required>
+                        <small>OIDC提供商的发现端点URL (通常以 /.well-known/openid_configuration 结尾)</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="clientId">Client ID *:</label>
+                        <input type="text" id="clientId" name="clientId" class="form-input" 
+                               placeholder="your-client-id" required>
+                        <small>在OIDC提供商注册时获得的客户端ID</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="clientSecret">Client Secret *:</label>
+                        <input type="password" id="clientSecret" name="clientSecret" class="form-input" 
+                               placeholder="your-client-secret" required>
+                        <small>在OIDC提供商注册时获得的客户端密钥</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="scopes">Scopes:</label>
+                        <input type="text" id="scopes" name="scopes" class="form-input" 
+                               placeholder="openid profile email" value="openid profile email">
+                        <small>请求的权限范围，多个scope用空格分隔</small>
+                    </div>
+
+                    <div class="button-group">
+                        <button type="submit" class="btn btn-primary">
+                            ⚙️ 配置并测试连接
+                        </button>
+                        <button type="button" class="btn btn-secondary" onclick="clearForm()">
+                            🗑️ 清除
+                        </button>
+                    </div>
+                </form>
+
+                <div class="info-section">
+                    <h4>� 重要说明:</h4>
+                    <ul>
+                        <li><strong>回调URL:</strong> <code>http://localhost:3000/auth/callback</code></li>
+                        <li>请确保在OIDC提供商中配置了正确的回调URL</li>
+                        <li>本地测试环境，请使用HTTP协议</li>
+                        <li>所有敏感信息仅在本地session中存储</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                正在解析Token...
+            </div>
+
+            <div class="results" id="results">
+                <div id="validationStatus"></div>
+                <div id="tokenInfo"></div>
+                <div id="claimsAnalysis"></div>
+                <div id="rawToken"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 处理表单提交
+        document.getElementById('oidcConfigForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const config = {
+                issuerUrl: formData.get('issuerUrl'),
+                clientId: formData.get('clientId'),
+                clientSecret: formData.get('clientSecret'),
+                scopes: formData.get('scopes')
+            };
+
+            const loading = document.getElementById('loading');
+            const results = document.getElementById('results');
+            
+            loading.style.display = 'block';
+            results.style.display = 'none';
+            clearMessages();
+
+            try {
+                const response = await fetch('/api/configure', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(config)
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    showSuccess('OIDC配置成功！');
+                    displayConfigResult(data);
+                } else {
+                    showError(`配置失败: ${data.error}`);
+                }
+            } catch (error) {
+                showError(`网络错误: ${error.message}`);
+            } finally {
+                loading.style.display = 'none';
+            }
+        });
+
+        function displayConfigResult(data) {
+            const results = document.getElementById('results');
+            results.style.display = 'block';
+
+            const container = document.getElementById('validationStatus');
+            container.innerHTML = `
+                <div class="section">
+                    <h3>✅ OIDC配置成功</h3>
+                    <div class="config-info">
+                        <p><strong>发现的端点信息:</strong></p>
+                        <div class="json-display">${JSON.stringify({
+                            authorization_endpoint: data.issuerMetadata.authorization_endpoint,
+                            token_endpoint: data.issuerMetadata.token_endpoint,
+                            userinfo_endpoint: data.issuerMetadata.userinfo_endpoint,
+                            jwks_uri: data.issuerMetadata.jwks_uri,
+                            issuer: data.issuerMetadata.issuer,
+                            scopes_supported: data.issuerMetadata.scopes_supported,
+                            response_types_supported: data.issuerMetadata.response_types_supported
+                        }, null, 2)}</div>
+                        <div style="margin-top: 20px;">
+                            <button class="btn btn-primary" onclick="startLogin()">
+                                🚀 开始OIDC授权登录
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function startLogin() {
+            window.location.href = '/auth/login';
+        }
+
+        function showError(message) {
+            clearMessages();
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'error';
+            errorDiv.textContent = message;
+            document.querySelector('.content').insertBefore(errorDiv, document.querySelector('.loading'));
+        }
+
+        function showSuccess(message) {
+            clearMessages();
+            const successDiv = document.createElement('div');
+            successDiv.className = 'success';
+            successDiv.textContent = message;
+            document.querySelector('.content').insertBefore(successDiv, document.querySelector('.loading'));
+        }
+
+        function clearMessages() {
+            const messages = document.querySelectorAll('.error, .success');
+            messages.forEach(msg => msg.remove());
+        }
+
+        function clearForm() {
+            document.getElementById('oidcConfigForm').reset();
+            document.getElementById('results').style.display = 'none';
+            clearMessages();
+        }
+    </script>
+</body>
+</html>

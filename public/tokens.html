@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OIDC Tokens - 授权成功</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin-bottom: 10px;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section {
+            margin: 30px 0;
+            padding: 20px;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            background: #f8f9fa;
+        }
+
+        .section h3 {
+            margin-bottom: 15px;
+            color: #495057;
+            border-bottom: 2px solid #dee2e6;
+            padding-bottom: 10px;
+        }
+
+        .token-display {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 20px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+            margin: 15px 0;
+            position: relative;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 11px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .copy-btn:hover {
+            background: #5a67d8;
+        }
+
+        .json-display {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 20px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .token-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .token-item {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .token-item h4 {
+            margin-bottom: 15px;
+            color: #495057;
+        }
+
+        .timestamp-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .timestamp-card {
+            background: white;
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 4px solid #28a745;
+        }
+
+        .status-item {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-block;
+            margin: 5px;
+        }
+
+        .status-valid {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-invalid {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .loading {
+            display: block;
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .spinner {
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            border-radius: 6px;
+            padding: 15px;
+            margin: 20px 0;
+        }
+
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            border-radius: 6px;
+            padding: 15px;
+            margin: 20px 0;
+        }
+
+        .user-info {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        .user-info h4 {
+            margin-bottom: 15px;
+        }
+
+        .user-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            margin-right: 20px;
+            border: 3px solid white;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .user-details {
+            flex: 1;
+        }
+
+        .user-details h5 {
+            margin-bottom: 5px;
+            font-size: 18px;
+        }
+
+        .user-details p {
+            opacity: 0.9;
+            margin-bottom: 3px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎉 OIDC 授权成功</h1>
+            <p>已成功获取到Access Token、ID Token和用户信息</p>
+        </div>
+        
+        <div class="content">
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                正在加载Token信息...
+            </div>
+
+            <div id="tokenResults" style="display: none;">
+                <!-- Token状态 -->
+                <div id="tokenStatus"></div>
+
+                <!-- 用户信息 -->
+                <div id="userInfo"></div>
+
+                <!-- Tokens展示 -->
+                <div id="tokensDisplay"></div>
+
+                <!-- 解码后的Token内容 -->
+                <div id="decodedTokens"></div>
+
+                <!-- 操作按钮 -->
+                <div class="section">
+                    <h3>🛠️ 操作</h3>
+                    <button class="btn btn-primary" onclick="refreshTokens()">🔄 刷新页面</button>
+                    <button class="btn btn-secondary" onclick="goHome()">🏠 返回首页</button>
+                    <button class="btn btn-danger" onclick="logout()">🚪 清除Session</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 页面加载时获取token信息
+        window.addEventListener('load', function() {
+            loadTokens();
+        });
+
+        async function loadTokens() {
+            try {
+                const response = await fetch('/api/tokens');
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayTokens(data);
+                } else {
+                    showError(data.error || '获取tokens失败');
+                }
+            } catch (error) {
+                showError(`网络错误: ${error.message}`);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+            }
+        }
+
+        function displayTokens(data) {
+            const resultsDiv = document.getElementById('tokenResults');
+            resultsDiv.style.display = 'block';
+
+            // 显示Token状态
+            displayTokenStatus(data.tokens);
+
+            // 显示用户信息
+            displayUserInfo(data.userinfo);
+
+            // 显示原始Tokens
+            displayRawTokens(data.tokens);
+
+            // 显示解码后的Tokens
+            displayDecodedTokens(data.decoded);
+        }
+
+        function displayTokenStatus(tokens) {
+            const container = document.getElementById('tokenStatus');
+            
+            const statusItems = [];
+            if (tokens.is_expired) {
+                statusItems.push('<span class="status-item status-invalid">⚠️ Access Token已过期</span>');
+            } else {
+                statusItems.push('<span class="status-item status-valid">✅ Access Token有效</span>');
+            }
+
+            container.innerHTML = `
+                <div class="section">
+                    <h3>🔒 Token状态</h3>
+                    <div>
+                        ${statusItems.join('')}
+                    </div>
+                    <div class="timestamp-info">
+                        <div class="timestamp-card">
+                            <strong>Token类型:</strong><br>
+                            ${tokens.token_type || 'Bearer'}
+                        </div>
+                        <div class="timestamp-card">
+                            <strong>授权范围:</strong><br>
+                            ${tokens.scope || 'N/A'}
+                        </div>
+                        ${tokens.expires_at ? `
+                            <div class="timestamp-card">
+                                <strong>过期时间:</strong><br>
+                                ${tokens.expires_at.local}<br>
+                                <small>${tokens.expires_at.formatted}</small>
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        function displayUserInfo(userinfo) {
+            if (!userinfo) return;
+
+            const container = document.getElementById('userInfo');
+            container.innerHTML = `
+                <div class="user-info">
+                    <h4>👤 用户信息</h4>
+                    <div class="user-profile">
+                        ${userinfo.picture ? `<img src="${userinfo.picture}" alt="User Avatar" class="user-avatar">` : ''}
+                        <div class="user-details">
+                            <h5>${userinfo.name || userinfo.preferred_username || 'N/A'}</h5>
+                            ${userinfo.email ? `<p>📧 ${userinfo.email}</p>` : ''}
+                            ${userinfo.sub ? `<p>🆔 ${userinfo.sub}</p>` : ''}
+                            ${userinfo.locale ? `<p>🌍 ${userinfo.locale}</p>` : ''}
+                        </div>
+                    </div>
+                    <details>
+                        <summary style="cursor: pointer; margin-top: 10px;">📋 查看完整用户信息</summary>
+                        <div class="json-display" style="margin-top: 10px;">${JSON.stringify(userinfo, null, 2)}</div>
+                    </details>
+                </div>
+            `;
+        }
+
+        function displayRawTokens(tokens) {
+            const container = document.getElementById('tokensDisplay');
+            
+            container.innerHTML = `
+                <div class="section">
+                    <h3>🔑 原始Tokens</h3>
+                    <div class="token-grid">
+                        ${tokens.access_token ? `
+                            <div class="token-item">
+                                <h4>🎫 Access Token</h4>
+                                <div class="token-display" id="accessToken">
+                                    <button class="copy-btn" onclick="copyToClipboard('accessToken')">📋 复制</button>
+                                    ${tokens.access_token}
+                                </div>
+                            </div>
+                        ` : ''}
+                        
+                        ${tokens.id_token ? `
+                            <div class="token-item">
+                                <h4>🆔 ID Token</h4>
+                                <div class="token-display" id="idToken">
+                                    <button class="copy-btn" onclick="copyToClipboard('idToken')">📋 复制</button>
+                                    ${tokens.id_token}
+                                </div>
+                            </div>
+                        ` : ''}
+                        
+                        ${tokens.refresh_token ? `
+                            <div class="token-item">
+                                <h4>🔄 Refresh Token</h4>
+                                <div class="token-display" id="refreshToken">
+                                    <button class="copy-btn" onclick="copyToClipboard('refreshToken')">📋 复制</button>
+                                    ${tokens.refresh_token}
+                                </div>
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        function displayDecodedTokens(decoded) {
+            const container = document.getElementById('decodedTokens');
+            
+            container.innerHTML = `
+                <div class="section">
+                    <h3>🔍 解码后的Token内容</h3>
+                    <div class="token-grid">
+                        ${decoded.id_token ? `
+                            <div class="token-item">
+                                <h4>🆔 ID Token Claims</h4>
+                                <div class="json-display">${JSON.stringify(decoded.id_token.payload, null, 2)}</div>
+                            </div>
+                        ` : ''}
+                        
+                        ${decoded.access_token ? `
+                            <div class="token-item">
+                                <h4>🎫 Access Token Claims</h4>
+                                <div class="json-display">${JSON.stringify(decoded.access_token.payload, null, 2)}</div>
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        function copyToClipboard(elementId) {
+            const element = document.getElementById(elementId);
+            const text = element.textContent.replace('📋 复制', '').trim();
+            
+            navigator.clipboard.writeText(text).then(function() {
+                const btn = element.querySelector('.copy-btn');
+                const originalText = btn.textContent;
+                btn.textContent = '✅ 已复制';
+                setTimeout(function() {
+                    btn.textContent = originalText;
+                }, 2000);
+            }).catch(function(err) {
+                console.error('复制失败: ', err);
+            });
+        }
+
+        function refreshTokens() {
+            window.location.reload();
+        }
+
+        function goHome() {
+            window.location.href = '/';
+        }
+
+        async function logout() {
+            try {
+                const response = await fetch('/api/logout', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert('Session已清除');
+                    window.location.href = '/';
+                } else {
+                    alert('清除失败: ' + data.error);
+                }
+            } catch (error) {
+                alert('网络错误: ' + error.message);
+            }
+        }
+
+        function showError(message) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'error';
+            errorDiv.textContent = message;
+            document.querySelector('.content').appendChild(errorDiv);
+        }
+    </script>
+</body>
+</html>
